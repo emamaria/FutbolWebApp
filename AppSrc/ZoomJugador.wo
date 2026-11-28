@@ -11,6 +11,8 @@ Use cWebForm.pkg
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
 Use cjugadorDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
 
 Object oZoomJugador is a cWebView
     Set piColumnCount to 12
@@ -27,10 +29,25 @@ Object oZoomJugador is a cWebView
     Object oequipo_DD is a cequipoDataDictionary
         Set DDO_Server To oliga_DD
     End_Object 
+    
+    //dd posicion
+    
+    Object oposicion_DD is a cposicionDataDictionary
+   
+    End_Object
 
     Object ojugador_DD is a cjugadorDataDictionary
         Set DDO_Server To oequipo_DD
     End_Object 
+    
+    
+    //filtrar posicion por jugador  limita los registros de la tabla intermedia al jugador actual
+   
+    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server to ojugador_DD
+        Set DDO_Server to oposicion_DD
+        Set Constrain_File to jugador.File_Number
+    End_Object
 
     Set Main_DD To ojugador_DD
     Set Server  To ojugador_DD
@@ -88,9 +105,51 @@ Object oZoomJugador is a cWebView
                     Send NavigatePath
                 End_Procedure
             End_Object 
+            
         End_Object
         
-        //botón para ver posiciones
+        //lista y boton posiciones
+        
+       Object oPosicionesGroup is a cWebGroup
+            Set piColumnCount to 12
+            Set piColumnSpan to  12
+        
+         //botón para editar posiciones
+         
+         Object oEditarPosicionesBtn is a cWebButton
+                Set psCaption to "Editar Posiciones"
+                Set piColumnSpan to 3
+                Set piColumnIndex to 0
+        
+                WebRegisterPath ntNavigateForward oSelectJugadorPosicion
+        
+                Procedure OnClick
+                    Send NavigatePath
+                End_Procedure
+         End_Object
+         
+         //lista posiciones**
+                
+        Object oListaPosiciones is a cWebList
+                
+                Set Server to ojugadorposicion_DD
+                Set piColumnSpan to 12
+                Set psCSSClass to "MobileList"
+                Set pbFillHeight to False
+                Set pbShowHeader to True
+                Set piSortColumn to 0
+                
+                Object posicionNombre is a cWebColumn
+                    Entry_Item posicion.Nombre
+                    Set psCaption to "Posiciones"
+                End_Object
+                          
+            
+              End_Object
+
+        End_Object
+        
+        //botón para ver posiciones**
         Object oVerPosicionesBtn is a cWebButton
                 Set psCaption to "Ver Posiciones"
                 Set piColumnSpan to 3
@@ -103,6 +162,8 @@ Object oZoomJugador is a cWebView
                 End_Procedure
         End_Object
     End_Object 
+    
+   
 
     Object oActionGroup is a cWebMenuGroup
 
@@ -162,6 +223,8 @@ Object oZoomJugador is a cWebView
         WebSet pbRender of oSaveBtn to False
         WebSet pbRender of oCancelChangesBtn to False
         WebSet pbRender of oDeleteBtn to False
+        //no mostrar boton editar posicion
+        WebSet pbRender of oEditarPosicionesBtn to False
 
         If (NavigateData.bReadOnly) Begin
             WebSet pbRender of oEditBtn to True
@@ -170,6 +233,8 @@ Object oZoomJugador is a cWebView
             WebSet pbRender of oSaveBtn to True
             WebSet pbRender of oCancelChangesBtn to True
             WebSet pbRender of oDeleteBtn to bHasRecord
+            //mostrar boton editar poscion
+            WebSet pbRender of oEditarPosicionesBtn to True
         End
     End_Procedure
 
