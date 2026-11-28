@@ -169,11 +169,11 @@ Object oSelectJugadorPosicion is a cWebView
             End
             Else Begin
             
-                // preparar el nuevo registro
+                // preparar para find
                 Send Clear of oJugadorPosicion_DD
                 
-                // recuperar el registro padre posicion después del Clear, con send clear nos deja el ddo padre posicion sin registro actual
-                // mientras el jugador se conserva así que lo recupero de nuevo 
+                //buscar y cargar la posicion que necesito
+            
                 Move iPosicionID to posicion.ID
                 Send Find of oPosicion_DD EQ 1
                 
