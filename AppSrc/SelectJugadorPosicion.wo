@@ -1,0 +1,218 @@
+﻿Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebForm.pkg 
+Use cWebList.pkg
+
+Use cjugadorposicionDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorDataDictionary.dd
+Use cequipoDataDictionary.dd
+Use cligaDataDictionary.dd
+
+
+
+
+Object oSelectJugadorPosicion is a cWebView
+    
+    Set psCaption to "SelectJugadorPosicion"
+    Set peViewType to vtSelect
+    Set piColumnCount to 12
+    Set pbShowCaption to False
+    Set piMaxWidth to 1024
+    // no preguntar al navegar hacia atrás
+    Set peChangedViewExitAction to cveAbandonChanges
+
+  
+    Object oLiga_DD is a cLigaDataDictionary
+    End_Object
+
+    Object oEquipo_DD is a cEquipoDataDictionary
+     Set DDO_Server to oLiga_DD
+    End_Object
+ 
+    Object oJugador_DD is a cJugadorDataDictionary
+     Set DDO_Server to oEquipo_DD
+    End_Object
+ 
+    Object oPosicion_DD is a cposicionDataDictionary
+    End_Object
+ 
+    Object oJugadorPosicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server to oJugador_DD
+        Set DDO_Server to oPosicion_DD
+    End_Object
+    
+    Set Main_DD to oJugadorPosicion_DD
+    Set Server  to oJugadorPosicion_DD 
+    
+    
+    // estructura independiente para la lista de posiciones, va al margen de la estructura principal jugadorposcion
+
+    Object oPosicionLista_DD is a cposicionDataDictionary
+    End_Object
+ 
+   
+    // registrar la estructura independiente
+    Send AddDDOStructure oPosicionLista_DD
+    
+
+     // inicializa el ddo para que la lista pueda cargar sus registros
+    Procedure OnLoad
+           
+    
+        Forward Send OnLoad
+    
+        // inicializar únicamente la lista independiente
+        Send Find of oPosicionLista_DD FIRST_RECORD 1
+    End_Procedure
+
+
+    // Your DDO structure will go here
+
+    Object oPosicionPanel is a cWebPanel
+        Set peRegion to prLeft
+        Set piWidth to 300
+        
+        Object oListaPosiciones is a cWebList
+            Set Server to oPosicionLista_DD
+            Set piColumnSpan to 12
+            Set psCSSClass to "MobileList"
+            Set pbFillHeight to True
+           // Set pbFillHeight to False
+            Set pbShowHeader to True
+            Set piSortColumn to 0
+            Set pbDataAware to True
+        
+            Object oColPosicionNombre is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Posiciones"
+            End_Object
+
+        End_Object
+ 
+      
+    End_Object
+    
+    Object oPanelCentro is a cWebPanel
+        Set peRegion to prCenter
+        Set piColumnCount to 12
+ 
+        Object oBotonQuitar is a cWebButton
+            Set psCaption to "<-"
+            Set piColumnIndex to 0
+            Set piColumnSpan to 6
+            
+            Procedure OnClick
+        //  lógica para tomar el registro seleccionado
+        // de la lista derecha y borrar
+        
+        
+            Boolean bHayRegistro
+            Integer iJugadorAsignacion
+            Integer iJugadorActual
+              //miro si tiene registro
+                Get HasRecord of oJugadorPosicion_DD to bHayRegistro
+            
+                If (bHayRegistro) Begin
+            
+                    Get Field_Current_Value of oJugadorPosicion_DD ;
+                        Field jugadorposicion.JugadorID to iJugadorAsignacion
+            
+                    Get Field_Current_Value of oJugador_DD ;
+                        Field jugador.ID to iJugadorActual
+                    //compruebo que el jugador de la pagina y del que quiero eliminar es el mismo
+                    If (iJugadorAsignacion = iJugadorActual) Begin
+            
+                        Send Request_Delete of oJugadorPosicion_DD
+            
+                        Send RefreshListFromDD of oListaJugadorPosicion
+            
+                    End
+            
+                End
+        
+              End_Procedure
+        End_Object
+ 
+        Object oBotonAgregar is a cWebButton
+            Set psCaption to "->"
+            Set piColumnIndex to 6
+            Set piColumnSpan to 6
+            Procedure OnClick
+         //  lógica para tomar el registro seleccionado
+        // de la lista izquierda y asignar a derecha
+            Integer iJugadorID
+            Integer iPosicionID
+            Boolean bEncontrado
+           
+
+            // obtener el jugador actual
+            Get Field_Current_Value of oJugador_DD ;
+            Field jugador.ID to iJugadorID
+            
+            // obtener la posición seleccionada en la lista de posiciones
+            Get Field_Current_Value of oPosicionLista_DD ;
+            Field posicion.ID to iPosicionID
+                       
+            // comprobar si ya existe ese registro
+            Send Clear of oJugadorPosicion_DD
+            
+            Move iJugadorID to jugadorposicion.JugadorID
+            Move iPosicionID to jugadorposicion.PosicionID
+            
+            Send Find of oJugadorPosicion_DD EQ 2
+            
+            Move (Found) to bEncontrado
+
+            If (bEncontrado) Begin
+                Send UserError "Esta posición ya está asignada a este jugador."
+            End
+            Else Begin
+            
+                // preparar el nuevo registro
+                Send Clear of oJugadorPosicion_DD
+                
+                // recuperar el registro padre posicion después del Clear, con send clear nos deja el ddo padre posicion sin registro actual
+                // mientras el jugador se conserva así que lo recupero de nuevo 
+                Move iPosicionID to posicion.ID
+                Send Find of oPosicion_DD EQ 1
+                
+                // guardar el registro
+                Send Request_Save of oJugadorPosicion_DD
+                
+                // actualizar la lista derecha
+                Send RefreshListFromDD of oListaJugadorPosicion
+
+            End  
+        End_Procedure
+      End_Object
+    End_Object
+ 
+    Object oJugadorPosicionPanel is a cWebPanel
+        Set peRegion to prRight
+        Set piWidth to 300
+ 
+        Object oListaJugadorPosicion is a cWebList
+            Set Server to oJugadorPosicion_DD
+            Set piColumnSpan to 12
+            Set psCSSClass to "MobileList"
+            Set pbFillHeight to True
+            Set pbShowHeader to True
+            Set piSortColumn to 0
+            Set pbDataAware to True
+            
+        
+            Object oColJugadorPosicionNombre is a cWebColumn
+                Entry_Item posicion.nombre
+                Set psCaption to "Jugador Posicion"
+            End_Object
+
+        End_Object
+    End_Object 
+    //cambiar titulo
+    Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
+        Send SetBreadcrumbCaption "Jugador Posicion"
+        Send SetHeaderCaption "Jugador Posicion"
+    End_Procedure
+
+End_Object

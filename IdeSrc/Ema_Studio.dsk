@@ -7,46 +7,37 @@ GroupCount=1
 HorizontalGroups=1
 [TabGroup0]
 GroupSize=40
-SelectedTab=3
+SelectedTab=2
 [Window0]
-Filename=Workspace Dashboard
-ViewType=101
-Top=26
-Left=0
-Bottom=698
-Right=1400
-TabIndex=0
-TabGroup=0
-[Window1]
 Filename=C:\DataFlex Projects\FutbolWebApp\AppSrc\WebApp.src
 ViewType=1
 Top=26
 Left=0
-Bottom=698
-Right=1400
-CursorLine=189
-CursorColumn=20
-TabIndex=1
+Bottom=713
+Right=1457
+CursorLine=106
+CursorColumn=49
+TabIndex=0
 TabGroup=0
-[Window2]
+[Window1]
 Filename=C:\DataFlex Projects\FutbolWebApp\AppSrc\Dashboard.wo
 ViewType=1
 Top=26
 Left=0
-Bottom=698
-Right=1400
+Bottom=713
+Right=1457
 CursorLine=133
 CursorColumn=16
-TabIndex=2
+TabIndex=1
 TabGroup=0
-[Window3]
-Filename=C:\DataFlex Projects\FutbolWebApp\AppSrc\SelectEquipo.wo
+[Window2]
+Filename=C:\DataFlex Projects\FutbolWebApp\AppSrc\SelectJugadorPosicion.wo
 ViewType=1
 Top=26
 Left=0
-Bottom=698
-Right=1400
-CursorLine=75
-CursorColumn=22
-TabIndex=3
+Bottom=713
+Right=1457
+CursorLine=164
+CursorColumn=39
+TabIndex=2
 TabGroup=0
