@@ -2,6 +2,8 @@
 Use cWebPanel.pkg
 Use cWebForm.pkg 
 Use cWebList.pkg
+//añadido pkg drag and drop
+Use cWebDragDropHelper.pkg
 
 Use cjugadorposicionDataDictionary.dd
 Use cposicionDataDictionary.dd
@@ -209,6 +211,162 @@ Object oSelectJugadorPosicion is a cWebView
 
         End_Object
     End_Object 
+    //configuracion drag and drop para hacer drag drop en ambos lados
+    Object oDragDropHelper is a cWebDragDropHelper
+      
+        Send RegisterDragSource oListaPosiciones C_WebDragListRow
+        Send RegisterDropTarget oListaPosiciones C_WebDropListRow
+    
+        Send RegisterDragSource oListaJugadorPosicion C_WebDragListRow
+        Send RegisterDropTarget oListaJugadorPosicion C_WebDropListRow
+        
+   
+          //evento que gestiona el drag and drop entre las dos listas de posiciones
+          // identifica la lista de origen y destino para decidir si debe añadir,
+        // eliminar o no hacer nada
+             
+        Procedure OnDrop Handle hoDragSource Handle hoDropTarget WebDropPosition eDropPosition
+
+            tWebListDragData listDragData
+            RowID riRegistro
+            Integer iJugadorAsignacion
+            Integer iJugadorActual
+            Boolean bEncontrado
+            Integer iJugadorID
+            Integer iPosicionID
+             
+            // si el origen y destino es la misma  mensaje "has dejado en la misma lista"
+            
+            If (hoDragSource = oListaPosiciones and hoDropTarget = oListaPosiciones) Begin
+                Send UserError "Has dejado en la misma lista" "Aviso"
+            End
+            
+            Else If (hoDragSource = oListaJugadorPosicion and hoDropTarget = oListaJugadorPosicion) Begin
+                Send UserError "Has dejado en la misma lista" "Aviso"
+            End
+            
+            // si el origen es jugadorposcion y destino es posicionlista,  eliminar ese jugador y posicion de jugadorposicion
+            
+            Else If (hoDragSource = oListaJugadorPosicion and hoDropTarget = oListaPosiciones) Begin
+                
+                //obtener datos de arrastre
+                Get DragData of hoDragSource to listDragData
+                
+                // obtener el rowid
+                Move (DeserializeRowID(listDragData.data.sRowId)) to riRegistro
+                
+                //busca  el registro  de  jugadorposcion que he arrastrado y carga ese registro encontrado en el ddo ojugadorposicion
+                Send FindByRowID of oJugadorPosicion_DD ;
+                jugadorposicion.File_Number riRegistro
+                
+                Move (Found) to bEncontrado
+                
+                //si encontré ese jugadorposicion
+                If (bEncontrado) Begin
+    
+                    // obtener el jugador asignado, encontrado
+                    Get Field_Current_Value of oJugadorPosicion_DD ;
+                        Field jugadorposicion.JugadorID to iJugadorAsignacion
+        
+                    // obtener el jugador actual
+                    Get Field_Current_Value of oJugador_DD ;
+                        Field jugador.ID to iJugadorActual
+    
+                    // comprobar que pertenece al jugador actual
+                    If (iJugadorAsignacion = iJugadorActual) Begin
+        
+                        // eliminar ese juagdor posicion
+                        Send Request_Delete of oJugadorPosicion_DD
+        
+                        // actualizar la lista derecha
+                        Send RefreshListFromDD of oListaJugadorPosicion
+               
+                    End
+                 End  
+              End
+            Else If (hoDragSource = oListaPosiciones and hoDropTarget = oListaJugadorPosicion) Begin
+             // si el origen es posicionlista y destino es jugadorposicion hacer find y save 
+            
+                 //obtener datos de arrastre
+                Get DragData of hoDragSource to listDragData
+                
+                // obtener el rowid
+                Move (DeserializeRowID(listDragData.data.sRowId)) to riRegistro
+                
+                //obtener el registro de la posicion arrastrada en el posicionlista 
+                
+                Send FindByRowID of oPosicionLista_DD ;
+                posicion.File_Number riRegistro
+                
+                //comprobar si se encontró esa posicion arrastrada
+                Move (Found) to bEncontrado
+                
+                // si encontró esa posición
+                If (bEncontrado) Begin
+                        //obtengo la posicion arrastrada
+                        Get Field_Current_Value of oPosicionLista_DD ;
+                        Field posicion.ID to iPosicionID
+                        
+                        // obtener el jugador actual
+                        Get Field_Current_Value of oJugador_DD ;
+                        Field jugador.ID to iJugadorID
+                        
+                        // comprobar si ya existe ese registro
+                        
+                        Send Clear of oJugadorPosicion_DD
+                        
+                        Move iJugadorID to jugadorposicion.JugadorID
+                        Move iPosicionID to jugadorposicion.PosicionID
+                        
+                        Send Find of oJugadorPosicion_DD EQ 2
+                        // comprobar si existe ese par jugadorid y posicionid en juagdorposicion
+                        Move (Found) to bEncontrado
+                        
+                        If (bEncontrado) Begin
+                            
+                            Send UserError "Esta posición ya está asignada a este jugador." "Aviso"
+                            
+                        End
+                        Else Begin
+                          // si no existe ese jugador y posicion  obtener la posicion y guardar  
+                
+                            // preparar para find
+                            Send Clear of oJugadorPosicion_DD
+                            
+                            //buscar y cargar la posicion que necesito
+                        
+                            Move iPosicionID to posicion.ID
+                            Send Find of oPosicion_DD EQ 1
+                            
+                            Move (Found) to bEncontrado
+                            
+                            If (bEncontrado) Begin
+                            
+                                // guardar el registro
+                                Send Request_Save of oJugadorPosicion_DD
+                                
+                                // actualizar la lista derecha
+                                Send RefreshListFromDD of oListaJugadorPosicion
+                            End 
+                            Else Begin
+                                Send UserError "Esta posición no existe" "Aviso"
+                            End
+        
+                        End  
+                    
+                 End
+            
+                 Else Begin
+    
+                    Send UserError "No se ha encontrado la posición arrastrada." "Aviso"
+    
+                 End         
+            End
+
+        End_Procedure
+
+    End_Object
+    
     //cambiar titulo
     Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
         Send SetBreadcrumbCaption "Jugador Posicion"
