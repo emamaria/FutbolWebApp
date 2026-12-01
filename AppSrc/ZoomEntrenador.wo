@@ -33,9 +33,9 @@ Object oZoomEntrenador is a cWebView
     End_Object 
 
     Set Main_DD To oentrenador_DD
-    Set Server  To oentrenador_DD
-
-
+    Set Server  to oentrenador_DD
+    
+ 
     Object oWebMainPanel is a cWebPanel
         Set piColumnCount to 12
         WebSetResponsive piColumnCount rmMobile to 4
@@ -102,6 +102,10 @@ Object oZoomEntrenador is a cWebView
       End_Object
         
     End_Object 
+    
+    
+    
+    
 
     Object oActionGroup is a cWebMenuGroup
 
@@ -109,8 +113,9 @@ Object oZoomEntrenador is a cWebView
             Set psCSSClass to "WebSaveMenuItem"
             Set psCaption to "Save"
 
-            Procedure OnClick
-                Send Request_Save
+            Procedure OnClick 
+                
+                    Send Request_Save
             End_Procedure
 
         End_Object 

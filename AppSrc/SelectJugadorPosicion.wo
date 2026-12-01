@@ -1,0 +1,382 @@
+﻿Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebForm.pkg 
+Use cWebList.pkg
+//añadido pkg drag and drop
+Use cWebDragDropHelper.pkg
+
+Use cjugadorposicionDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorDataDictionary.dd
+Use cequipoDataDictionary.dd
+Use cligaDataDictionary.dd
+
+
+
+
+Object oSelectJugadorPosicion is a cWebView
+    
+    Set psCaption to "SelectJugadorPosicion"
+    Set peWebViewStyle to wvsDrillDown
+    Set peViewType to vtSelect
+    Set piColumnCount to 12
+    Set pbShowCaption to False
+    Set piMaxWidth to 1024
+    // no preguntar al navegar hacia atrás
+    Set peChangedViewExitAction to cveAbandonChanges
+    
+    WebSetResponsive piColumnCount rmTabletPortrait to 3
+
+  
+    Object oLiga_DD is a cLigaDataDictionary
+    End_Object
+
+    Object oEquipo_DD is a cEquipoDataDictionary
+     Set DDO_Server to oLiga_DD
+    End_Object
+ 
+    Object oJugador_DD is a cJugadorDataDictionary
+     Set DDO_Server to oEquipo_DD
+    End_Object
+ 
+    Object oPosicion_DD is a cposicionDataDictionary
+    End_Object
+ 
+    Object oJugadorPosicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server to oJugador_DD
+        Set DDO_Server to oPosicion_DD
+    End_Object
+    
+    Set Main_DD to oJugadorPosicion_DD
+    Set Server  to oJugadorPosicion_DD 
+    
+    
+    // estructura independiente para la lista de posiciones, va al margen de la estructura principal jugadorposcion
+
+    Object oPosicionLista_DD is a cposicionDataDictionary
+    End_Object
+ 
+       
+
+     // inicializa el ddo para que la lista pueda cargar sus registros
+    Procedure OnLoad
+            
+        Forward Send OnLoad
+        // inicializar únicamente la lista independiente
+        Send Find of oPosicionLista_DD FIRST_RECORD 1
+    End_Procedure
+
+
+    Object oPosicionPanel is a cWebPanel
+        
+        Set peRegion to prLeft
+        Set piWidth to 300
+        
+        WebSetResponsive peRegion rmMobile to prTop
+        WebSetResponsive piHeight rmMobile to 250
+        WebSetResponsive piWidth rmMobile to 0
+            
+        Object oListaPosiciones is a cWebList
+            Set Server to oPosicionLista_DD
+            Set piColumnSpan to 12
+            Set pbServerOnRowClick to True
+            Set psCSSClass to "MobileList"
+            Set pbFillHeight to True
+            Set pbShowHeader to False
+            Set piSortColumn to 0
+            Set psLabel to "Posiciones"
+            Set pbShowLabel to True
+            Set pbDataAware to True
+            Set peLabelPosition to lpTop
+        
+            Object oColPosicionNombre is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Posiciones"
+                Set peAlign to alignLeft
+            End_Object
+
+        End_Object
+ 
+      
+    End_Object
+    
+    Object oPanelCentro is a cWebPanel
+   
+
+       Set peRegion to prCenter
+       Set piColumnCount to 2
+       
+      
+       WebSetResponsive piColumnCount rmMobile to 1
+ 
+        Object oBotonQuitar is a cWebButton
+            Set psCaption to "<-"
+            Set piColumnIndex to 0
+            Set piColumnSpan to 1
+            
+            Set piRowIndex to 0
+
+            WebSetResponsive piColumnIndex rmMobile to 0
+            WebSetResponsive piRowIndex rmMobile to 0
+            
+            Procedure OnClick
+            //  lógica para tomar el registro seleccionado
+            // de la lista derecha y borrar
+        
+                Boolean bHayRegistro
+         
+              //miro si tiene registro
+                Get HasRecord of oJugadorPosicion_DD to bHayRegistro
+            
+                If (bHayRegistro) Begin
+            
+                       Send Request_Delete of oJugadorPosicion_DD
+            
+                       Send RefreshListFromDD of oListaJugadorPosicion
+            
+                End
+                Else Begin
+                      Send ShowInfoBox "No tiene posición que borrar"
+                End
+        
+             End_Procedure
+        End_Object
+ 
+        Object oBotonAgregar is a cWebButton
+            
+            Set psCaption to "->"
+            Set piColumnIndex to 1
+            Set piColumnSpan to 1
+            Set piRowIndex to 0
+
+            WebSetResponsive piColumnIndex rmMobile to 0
+            WebSetResponsive piRowIndex rmMobile to 1
+        
+            Procedure OnClick
+         //  lógica para tomar el registro seleccionado
+        // de la lista izquierda y asignar a derecha
+                Integer iJugadorID
+                Integer iPosicionID
+                Boolean bEncontrado
+               
+    
+                // obtener el jugador actual
+                Get Field_Current_Value of oJugador_DD ;
+                Field jugador.ID to iJugadorID
+                
+                // obtener la posición seleccionada en la lista de posiciones
+                Get Field_Current_Value of oPosicionLista_DD ;
+                Field posicion.ID to iPosicionID
+                           
+                // comprobar si ya existe ese registro
+                Send Clear of oJugadorPosicion_DD
+                
+                Move iJugadorID to jugadorposicion.JugadorID
+                Move iPosicionID to jugadorposicion.PosicionID
+                
+                Send Find of oJugadorPosicion_DD EQ 2
+                
+                Move (Found) to bEncontrado
+
+                If (bEncontrado) Begin
+                    Send ShowInfoBox "Esta posición ya está asignada a este jugador."
+                End
+                Else Begin
+                
+                    // preparar para find
+                    Send Clear of oPosicion_DD
+                    
+                    //buscar y cargar la posicion que necesito
+                
+                    Move iPosicionID to posicion.ID
+                    Send Find of oPosicion_DD EQ 1
+                    
+                    //confirmar que encontré
+                    Move (Found) to bEncontrado
+                    
+                    If (bEncontrado) Begin
+                    
+                        // guardar el registro
+                        Send Request_Save of oJugadorPosicion_DD
+                        
+                        // actualizar la lista derecha
+                        Send RefreshListFromDD of oListaJugadorPosicion
+                    End
+                    Else Begin
+                        Send ShowInfoBox "Esta posición no existe"
+                    End
+                End  
+        End_Procedure
+      End_Object
+    End_Object
+ 
+    Object oJugadorPosicionPanel is a cWebPanel
+        
+       Set peRegion to prRight
+       Set piWidth to 300
+       
+       WebSetResponsive peRegion rmMobile to prBottom
+       WebSetResponsive piHeight rmMobile to 250
+       WebSetResponsive piWidth rmMobile to 0
+
+ 
+        Object oListaJugadorPosicion is a cWebList
+            Set Server to oJugadorPosicion_DD
+            Set piColumnSpan to 12
+            Set pbServerOnRowClick to True
+            Set psCSSClass to "MobileList"
+            Set pbFillHeight to True
+            Set pbShowHeader to False
+            Set psLabel to "Jugador Posición"
+            Set pbShowLabel to True
+            Set piSortColumn to 0
+            Set pbDataAware to True
+            Set peLabelPosition to lpTop
+              
+            Object oColJugadorPosicionNombre is a cWebColumn
+                Entry_Item posicion.nombre
+                Set psCaption to "Jugador Posicion"
+                Set peAlign to alignRight
+            End_Object
+
+        End_Object
+    End_Object 
+    //configuracion drag and drop para hacer drag drop en ambos lados
+    Object oDragDropHelper is a cWebDragDropHelper
+      
+        Send RegisterDragSource oListaPosiciones C_WebDragListRow
+        Send RegisterDropTarget oListaPosiciones C_WebDropListRow
+    
+        Send RegisterDragSource oListaJugadorPosicion C_WebDragListRow
+        Send RegisterDropTarget oListaJugadorPosicion C_WebDropListRow
+        
+   
+          //evento que gestiona el drag and drop entre las dos listas de posiciones
+          // identifica la lista de origen y destino para decidir si debe añadir,
+        // eliminar o no hacer nada
+             
+        Procedure OnDrop Handle hoDragSource Handle hoDropTarget WebDropPosition eDropPosition
+
+            tWebListDragData listDragData
+            RowID riRegistro
+            Boolean bEncontrado
+            Integer iJugadorID
+            Integer iPosicionID
+             
+            // si el origen y destino es la misma  mensaje "has dejado en la misma lista"
+            //buscar y guardar
+            If (hoDragSource = hoDropTarget ) Begin
+                Send ShowInfoBox "Has dejado en la misma lista"
+            End
+            Else Begin
+                
+                 //obtener datos de arrastre
+                Get DragData of hoDragSource to listDragData
+                
+                // obtener el rowid
+                Move (DeserializeRowID(listDragData.data.sRowId)) to riRegistro
+                
+                If (hoDragSource = oListaPosiciones) Begin
+                    
+                    Send FindByRowID of oPosicionLista_DD ;
+                    posicion.File_Number riRegistro
+                
+                    //comprobar si se encontró esa posicion arrastrada
+                    Move (Found) to bEncontrado
+                
+                    // si encontró esa posición
+                    If (bEncontrado) Begin
+                        //obtengo la posicion arrastrada
+                        Get Field_Current_Value of oPosicionLista_DD ;
+                        Field posicion.ID to iPosicionID
+                        
+                        // obtener el jugador actual
+                        Get Field_Current_Value of oJugador_DD ;
+                        Field jugador.ID to iJugadorID
+                        
+                        // comprobar si ya existe ese registro
+                        
+                        Send Clear of oJugadorPosicion_DD
+                        
+                        Move iJugadorID to jugadorposicion.JugadorID
+                        Move iPosicionID to jugadorposicion.PosicionID
+                        
+                        Send Find of oJugadorPosicion_DD EQ 2
+                        // comprobar si existe ese par jugadorid y posicionid en juagdorposicion
+                        Move (Found) to bEncontrado
+                        
+                        If (bEncontrado) Begin
+                            
+                            Send ShowInfoBox "Esta posición ya está asignada a este jugador." 
+                            
+                        End
+                        Else Begin
+                          // si no existe ese jugador y posicion  obtener la posicion y guardar  
+                
+                            // preparar para find
+                            Send Clear of oPosicion_DD
+                            
+                            //buscar y cargar la posicion que necesito
+                        
+                            Move iPosicionID to posicion.ID
+                            Send Find of oPosicion_DD EQ 1
+                            
+                            Move (Found) to bEncontrado
+                            
+                            If (bEncontrado) Begin
+                            
+                                // guardar el registro
+                                Send Request_Save of oJugadorPosicion_DD
+                                
+                                // actualizar la lista derecha
+                                Send RefreshListFromDD of oListaJugadorPosicion
+                            End 
+                            Else Begin
+                                Send ShowInfoBox "Esta posición no existe" 
+                            End
+                         End  
+                    End 
+                    Else Begin
+    
+                        Send ShowInfoBox "No se ha encontrado la posición arrastrada." 
+    
+                    End  
+            
+                End  //borrar
+                Else If (hoDragSource = oListaJugadorPosicion) Begin
+                    
+                    If (not (IsNullRowID(riRegistro))) Begin
+                    
+                        //busca  el registro  de  jugadorposcion que he arrastrado y carga ese registro encontrado en el ddo ojugadorposicion
+                        Send FindByRowID of oJugadorPosicion_DD ;
+                        jugadorposicion.File_Number riRegistro
+                    
+                        Move (Found) to bEncontrado
+                        
+                        If (bEncontrado) Begin
+                                 // eliminar ese juagdor posicion
+                            Send Request_Delete of oJugadorPosicion_DD
+            
+                            // actualizar la lista derecha
+                            Send RefreshListFromDD of oListaJugadorPosicion
+                            
+                        End
+                    
+                    End
+                
+                End
+                
+            End 
+            
+         
+        End_Procedure
+
+    End_Object 
+        
+    //cambiar titulo
+    Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
+        Send SetBreadcrumbCaption "Jugador Posicion"
+        Send SetHeaderCaption "Jugador Posicion"
+    End_Procedure
+
+End_Object
