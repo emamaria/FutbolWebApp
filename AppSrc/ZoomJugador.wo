@@ -33,7 +33,7 @@ Object oZoomJugador is a cWebView
     //dd posicion
     
     Object oposicion_DD is a cposicionDataDictionary
-   
+        
     End_Object
 
     Object ojugador_DD is a cjugadorDataDictionary
