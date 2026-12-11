@@ -59,7 +59,7 @@ Object oSubirFiles is a cWebView
     End_Function
        
    
-
+  
     // areas de destino blanco y negro
     
     Object oWebGroupBlanco is a cWebGroup

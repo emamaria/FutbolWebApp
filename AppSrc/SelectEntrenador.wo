@@ -36,13 +36,17 @@ Object oSelectEntrenador is a cWebView
         
          Procedure OnConstrain
             String sLiga
+            Integer iLiga
     
             Forward Send OnConstrain
     
             WebGet psFiltroLiga of oSelectEntrenador to sLiga
     
             If (sLiga <> "") Begin
-                Constrain liga.Nombre eq sLiga
+                Move (Integer(sLiga)) to iLiga
+
+                Constrain liga.ID eq iLiga
+                
             End
 
         End_Procedure
@@ -56,13 +60,17 @@ Object oSelectEntrenador is a cWebView
         Procedure OnConstrain
             
             String sEquipo
+            Integer iEquipo
     
             Forward Send OnConstrain
     
             WebGet psFiltroEquipo of oSelectEntrenador to sEquipo
     
             If (sEquipo <> "") Begin
-                Constrain equipo.Nombre eq sEquipo
+                
+               Move (Integer(sEquipo)) to iEquipo
+
+               Constrain equipo.ID eq iEquipo
             End
 
         End_Procedure
@@ -155,6 +163,7 @@ Object oSelectEntrenador is a cWebView
             Procedure OnFill
                 Boolean bFound
                 String  sNombre
+                Integer iId
         
                 Forward Send OnFill
         
@@ -166,11 +175,14 @@ Object oSelectEntrenador is a cWebView
                 Move (Found) to bFound
         
                 While bFound
+                    
+                    Get Field_Current_Value of oEquipoFiltro_DD ;
+                    Field equipo.ID to iId
         
                     Get Field_Current_Value of oEquipoFiltro_DD ;
                         Field equipo.Nombre to sNombre
         
-                    Send AddComboItem sNombre sNombre
+                     Send AddComboItem (String(iId)) sNombre
         
                     //buscar siguiente equipo
                     Send Find of oEquipoFiltro_DD NEXT_RECORD 1
@@ -190,6 +202,7 @@ Object oSelectEntrenador is a cWebView
             Procedure OnFill
                 Boolean bFound
                 String sNombre
+                Integer iId
         
                 Forward Send OnFill
         
@@ -201,11 +214,14 @@ Object oSelectEntrenador is a cWebView
                 Move (Found) to bFound
         
                 While bFound
+                    
+                    Get Field_Current_Value of oLigaFiltro_DD ;
+                        Field liga.ID to iId
                   
                     Get Field_Current_Value of oLigaFiltro_DD ;
                         Field liga.Nombre to sNombre
         
-                    Send AddComboItem sNombre sNombre
+                    Send AddComboItem (String(iId)) sNombre
         
                     // buscar siguiente liga
                     Send Find of oLigaFiltro_DD NEXT_RECORD 1
