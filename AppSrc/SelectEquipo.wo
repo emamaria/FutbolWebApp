@@ -26,14 +26,21 @@ Object oSelectEquipo is a cWebView
   //constrain liga
     Object oliga_DD is a cligaDataDictionary
          Procedure OnConstrain
+        
             String sLiga
+            Integer iLiga
     
             Forward Send OnConstrain
     
             WebGet psFiltroLiga of oSelectEquipo to sLiga
+
     
             If (sLiga <> "") Begin
-                Constrain liga.Nombre eq sLiga
+                
+                
+                Move (Integer(sLiga)) to iLiga
+
+                Constrain liga.ID eq iLiga
             End
 
         End_Procedure
@@ -71,6 +78,7 @@ Object oSelectEquipo is a cWebView
             Procedure OnFill
                 Boolean bFound
                 String sNombre
+                Integer iId
         
                 Forward Send OnFill
         
@@ -82,11 +90,14 @@ Object oSelectEquipo is a cWebView
                 Move (Found) to bFound
         
                 While bFound
+                    
+                    Get Field_Current_Value of oLigaFiltro_DD ;
+                        Field liga.ID to iId
                   
                     Get Field_Current_Value of oLigaFiltro_DD ;
                         Field liga.Nombre to sNombre
         
-                    Send AddComboItem sNombre sNombre
+                    Send AddComboItem (String(iId)) sNombre
         
                     // buscar siguiente liga
                     Send Find of oLigaFiltro_DD NEXT_RECORD 1
