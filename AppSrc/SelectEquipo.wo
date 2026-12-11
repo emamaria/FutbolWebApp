@@ -20,8 +20,30 @@ Object oSelectEquipo is a cWebView
     Set piColumnCount to 12
     Set pbShowCaption to False
     Set piMaxWidth to 1024
-
+    //propiedad para almacenar en el servidor el valor seleccionado liga
+    { WebProperty=Server }
+    Property String psFiltroLiga ""
+  //constrain liga
     Object oliga_DD is a cligaDataDictionary
+         Procedure OnConstrain
+        
+            String sLiga
+            Integer iLiga
+    
+            Forward Send OnConstrain
+    
+            WebGet psFiltroLiga of oSelectEquipo to sLiga
+
+    
+            If (sLiga <> "") Begin
+                
+                
+                Move (Integer(sLiga)) to iLiga
+
+                Constrain liga.ID eq iLiga
+            End
+
+        End_Procedure
     End_Object 
 
     Object oequipo_DD is a cequipoDataDictionary
@@ -29,8 +51,111 @@ Object oSelectEquipo is a cWebView
     End_Object 
 
     Set Main_DD To oequipo_DD
-    Set Server  To oequipo_DD
+    Set Server  to oequipo_DD
+    
+     //ddo secundario para cargar el filtro  liga
+  
+    Object oLigaFiltro_DD is a cligaDataDictionary
+    End_Object
 
+    //filtro vista equipo
+    
+       
+    Object oFiltroEquipo is a cWebGroup
+        Set psCaption to "Filtro"
+        Set piColumnCount to 12
+        Set piColumnSpan to 12
+               
+ 
+        //filtro liga
+         Object oFiltroLiga is a cWebCombo
+            Set psLabel to "Liga"
+            Set peLabelPosition to lpTop
+            Set piColumnSpan to 3
+            Set piColumnIndex to 0
+            Set psValue to ""
+
+            Procedure OnFill
+                Boolean bFound
+                String sNombre
+                Integer iId
+        
+                Forward Send OnFill
+        
+                // opcion todos
+                Send AddComboItem "" "Todos"
+        
+                // buscar la primera liga
+                Send Find of oLigaFiltro_DD FIRST_RECORD 1
+                Move (Found) to bFound
+        
+                While bFound
+                    
+                    Get Field_Current_Value of oLigaFiltro_DD ;
+                        Field liga.ID to iId
+                  
+                    Get Field_Current_Value of oLigaFiltro_DD ;
+                        Field liga.Nombre to sNombre
+        
+                    Send AddComboItem (String(iId)) sNombre
+        
+                    // buscar siguiente liga
+                    Send Find of oLigaFiltro_DD NEXT_RECORD 1
+                    Move (Found) to bFound
+                Loop
+        
+            End_Procedure
+         End_Object
+         
+         //boton filtrar
+         
+         Object oBotonFiltrar is a cWebButton
+            Set psCaption to "Filtrar"
+            Set piColumnIndex to 9
+            Set piColumnSpan to 1
+
+            Procedure OnClick
+                
+                String sLiga
+                
+                //obtengo el valor del filtro liga y almaceno en sLiga 
+                WebGet psValue of oFiltroLiga to sLiga
+                
+                //almaceno en oFiltroLiga de oSelectEquipo el valor de liga
+                WebSet psFiltroLiga of oSelectEquipo to sLiga
+
+                // reconstruyo oequipo_DD
+                Send Rebuild_Constraints of oequipo_DD
+                //actualizar el listado
+                Send FindFromTop of oList
+                
+            End_Procedure
+         End_Object
+            //boton limpiar filtro
+        Object oBotonQuitarFiltro is a cWebButton
+            Set psCaption to "Quitar filtro"
+            Set piColumnIndex to 10
+            Set piColumnSpan to 2
+        
+            Procedure OnClick
+                 //poner el combo en todos
+                WebSet psValue of oFiltroLiga to ""
+
+                // vaciar la propiedad del filtro
+          
+                WebSet psFiltroLiga of oSelectEquipo to ""
+
+                //reconstruir
+                Send Rebuild_Constraints of oequipo_DD
+            
+                //actualizar
+                Send FindFromTop of oList
+
+            End_Procedure
+        End_Object
+    End_Object
+    
+    
 
     Object oList is a cWebList
         Set piColumnSpan to 0
@@ -43,6 +168,12 @@ Object oSelectEquipo is a cWebView
         Object oequipoNombre is a cWebColumn
             Entry_Item equipo.Nombre
             Set psCaption to "Nombre"
+            Set piWidth to 1491
+        End_Object 
+        
+        Object oequipoLiga is a cWebColumn
+            Entry_Item liga.Nombre
+            Set psCaption to "Liga"
             Set piWidth to 1491
         End_Object 
 

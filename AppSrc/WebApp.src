@@ -28,7 +28,7 @@ Object oWebApp is a cWebApp
     Procedure ShowHeader
         WebSet pbRender of oHeaderPanel to True 
     End_Procedure
-
+    
     Object oHeaderPanel is a cWebPanel
         Set peRegion to prTop
         Set psCSSClass to "HeaderPanel"
@@ -101,6 +101,17 @@ Object oWebApp is a cWebApp
                         Set psCaption to "Liga"
 
                         WebRegisterPath ntNavigateBegin oSelectLiga
+
+                        Procedure OnClick
+                            Forward Send OnClick
+                                Send NavigatePath
+                        End_Procedure
+                    End_Object
+
+                    Object oSubirFilesItem1 is a cWebMenuItem
+                        Set psCaption to "Subir Ficheros"
+
+                        WebRegisterPath ntNavigateBegin oSubirFiles
 
                         Procedure OnClick
                             Forward Send OnClick
@@ -200,8 +211,10 @@ Object oWebApp is a cWebApp
     Use ZoomLiga.wo
     Use SelectLiga.wo
     Use SelectJugadorPosicion.wo
+    Use SubirFiles.wo
     Set phoDefaultView to oDashboard
-
+    
+    
 End_Object
 
 Send StartWebApp of oWebApp

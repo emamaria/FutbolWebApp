@@ -1,0 +1,242 @@
+﻿Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebForm.pkg 
+
+
+Object oSubirFiles is a cWebView
+  
+    Set piColumnCount to 12
+    Set psCaption to "Subir Ficheros"
+    
+    //si existe ya el archivo
+    
+    Function ArchivoExiste String sPath Returns Boolean
+
+        Boolean bExiste
+        // mira si existe el path que estoy pasando 
+        File_Exist sPath bExiste
+
+        Function_Return bExiste
+
+    End_Function
+    
+    
+    //validar pdf
+    Function ValidarArchivoPDF String sFileName String sMime Returns Boolean
+
+        Boolean bExtension
+        Boolean bMime
+    
+        //comprobar extension
+        Move (Lowercase(Right(sFileName, 4)) = ".pdf") to bExtension
+    
+        //comprobar mime
+        Move (Lowercase(sMime) = "application/pdf") to bMime
+    
+        Function_Return (bExtension and bMime)
+
+    End_Function
+    
+    //obtener path
+    
+    Function ObtainPath String sCarpeta String sFileName Returns String
+
+        String sPath
+    
+        //obtener ruta del workspace
+        Get psHome of (phoWorkspace(ghoApplication)) to sPath
+    
+        // comprobar separador
+        If (Right(sPath, 1) <> "\") Begin
+            Move (sPath + "\") to sPath
+        End
+    
+        // construir path destino
+        Move (sPath + sCarpeta + "\" + sFileName) to sPath
+    
+        Function_Return sPath
+
+    End_Function
+       
+   
+  
+    // areas de destino blanco y negro
+    
+    Object oWebGroupBlanco is a cWebGroup
+            Set piColumnSpan to 6
+            Set piColumnIndex to 3
+            Set psCaption to "Guardar en la capeta BLANCO"
+    
+    End_Object
+    
+    Object oWebGroupNegro is a cWebGroup
+    
+            Set psCaption to "Guardar en la carpeta NEGRO"
+            Set piColumnSpan to 6
+            Set piColumnIndex to 3
+    
+    End_Object
+         
+     // para funcionalidad drag drop de ficheros
+
+    Object oFileDropHelper is a cWebDragDropFileHelper
+
+        //registrar las zonas de aterrizaje
+        Send RegisterDropTarget oWebGroupBlanco C_WebDropOnControl
+        Send RegisterDropTarget oWebGroupNegro C_WebDropOnControl
+
+        //evento al hacer file drop
+
+        Function OnFileDrop String sFileName Integer iBytes String sMime Handle hoDropTarget WebDropPosition eDropPosition Returns String
+
+
+            String sPath
+            String sDestino
+            Boolean bValid
+    
+            //identificar destino
+            If (hoDropTarget = oWebGroupBlanco) Begin
+                Move "BLANCO" to sDestino
+            End
+            Else If (hoDropTarget = oWebGroupNegro) Begin
+                Move "NEGRO" to sDestino
+            End
+            Else Begin
+                Send ShowInfoBox "Destino no reconocido" "Error Drag & Drop"
+                Function_Return ""
+            End
+    
+            //validar pdf
+            Get ValidarArchivoPDF sFileName sMime to bValid
+    
+            If (not(bValid)) Begin
+                Send ShowInfoBox "Solo se permiten archivos PDF" "Archivo rechazado"
+                Function_Return ""
+            End
+    
+            //construir ruta destino
+            Get ObtainPath sDestino sFileName to sPath
+            
+            
+            
+            //no subir si pesa mucho el fichero
+                    
+                    
+            If (iBytes > 1073741824) Begin
+               Send ShowInfoBox "El archivo pesa más de 1 GB no se puede subir" "Archivo pesado"
+               Function_Return ""
+            End
+            
+            //si existe ya ese archivo en ese path
+            Get ArchivoExiste sPath to bValid
+            
+            If (bValid) Begin
+                Send ShowInfoBox "Ya existe un archivo con ese nombre" "Archivo duplicado"
+                Function_Return ""
+            End
+                        
+                
+            //retornar ruta destino
+            Function_Return sPath
+
+        End_Function
+
+ 
+    End_Object
+    
+    
+     //funcionalidad boton para subir archivo
+    Object oWebGroupBlancoBoton is a cWebGroup
+            Set piColumnSpan to 6
+            Set piColumnIndex to 3
+            Set psCaption to "Subir archivo con botón"
+            
+            Object oUploadBlanco is a cWebFileUploadButton
+               
+                Set psCaption to "Subida de fichero(s)"
+                Set pbMultiFile to False
+    
+                Function OnFileUpload String sFileName Integer iBytes String sMime Returns String
+                    
+                    Boolean bValid
+                    String sPath
+                    
+                
+    
+                    Get ValidarArchivoPDF sFileName sMime to bValid
+                    //si bValid es false no es pdf
+                    If (not(bValid)) Begin
+                        Send ShowInfoBox "Solo se permiten archivos PDF" "Archivo rechazado"
+                        Function_Return ""
+                    End
+    
+                   
+                    Get ObtainPath "BLANCO" sFileName to sPath
+                    
+                    
+                    //no subir si pesa mucho el fichero 
+                    
+                    
+                    If (iBytes > 1073741824 ) Begin
+                        Send ShowInfoBox "El archivo pesa más de 1 GB no se puede subir" "Archivo pesado"
+                        Function_Return ""
+                    End
+                    
+                      //si existe ya ese archivo en ese path
+                    Get ArchivoExiste sPath to bValid
+                    
+                    If (bValid) Begin
+                        Send ShowInfoBox "Ya existe un archivo con ese nombre" "Archivo duplicado"
+                        Function_Return ""
+                    End
+                    
+                    
+    
+                    Function_Return sPath
+                    
+                End_Function
+            End_Object
+    
+    End_Object
+    
+     
+    //cambiar titulo
+    Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
+        Send SetBreadcrumbCaption "Subir Ficheros"
+        Send SetHeaderCaption "Subir Ficheros"
+    End_Procedure
+
+
+   //registro carpeta subida
+    
+    
+     Procedure End_Construct_Object
+        
+        
+        String sHome
+        String sRutaBlanco
+        String sRutaNegro
+    
+        Forward Send End_Construct_Object
+    
+        Get psHome of (phoWorkspace(ghoApplication)) to sHome
+    
+        //si la priemra de derecha es distinto al\ añadir
+        If (Right(sHome, 1) <> "\") Begin
+            Move (sHome + "\") to sHome
+        End
+    
+        //crear ruta 
+        Move (sHome + "BLANCO\") to sRutaBlanco
+        Move (sHome + "NEGRO\") to sRutaNegro
+    
+        //registrar carpetas autorizadas
+        Send RegisterUploadFolder of ghoWebResourceManager sRutaBlanco
+        Send RegisterUploadFolder of ghoWebResourceManager sRutaNegro
+        
+       
+
+    End_Procedure
+
+
+End_Object
